@@ -1,0 +1,9 @@
+# misc
+.DS_Store
+.vscode
+
+# Python
+*.py[cod]
+*$py.class
+*.mp4
+.venv/

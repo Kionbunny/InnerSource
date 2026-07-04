@@ -1,0 +1,77 @@
+version: "4.0"
+services:
+  my_postgres_db:
+    image: postgres:15
+    container_name: my_postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mypassword
+      POSTGRES_DB: mydatabase
+    ports:
+      - "5432:5432"
+    networks:
+      - app-network
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  innersource-portal-backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: innersource-portal-backend
+    ports:
+      - "8091:8090"
+    environment:
+      - DB_USER=myuser
+      - DB_HOST=my_postgres_db
+      - DB_NAME=mydatabase
+      - DB_PASSWORD=mypassword
+      - DB_PORT=5432
+    depends_on:
+      - my_postgres_db
+    volumes:
+      - backendrepov1:/usr/src/app/src/assets/data
+    networks:
+      - app-network
+
+  innersource-portal-frontend:
+    build:
+      context: ./clientx
+      dockerfile: Dockerfile
+    container_name: innersource-portal-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8091 # Updated to match the new backend host port
+      - REACT_APP_GA_TRACKING_ID=G-MVLNZ047ZY # Can be overridden at deployment time
+    depends_on:
+      - innersource-portal-backend
+    volumes:
+      - newrepo:/usr/src/app/src/crawler
+    networks:
+      - app-network
+
+  nginx:
+    build:
+      context: ./nginx
+    container_name: nginx
+    ports:
+      - "80:80"
+    networks:
+      - app-network
+    depends_on:
+      - innersource-portal-frontend
+      - innersource-portal-backend
+    volumes:
+      - static_volume:/home/app/code/static
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  newrepo:
+  backendrepov1:
+  static_volume:

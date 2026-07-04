@@ -1,0 +1,313 @@
+name: Build and Deploy to Azure
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  ACR_NAME: innersourceportalprod
+  ACR_LOGIN_SERVER: innersourceportalprod.azurecr.io
+  AZURE_RESOURCE_GROUP: HCLSW_SPRKDEV_APP_RG_AP_CEN_IND
+  AZURE_WEBAPP_NAME: innersourceportal
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    name: Build Container & Deploy to Azure
+    runs-on: [self-hosted, windows]
+
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      # ---------- 1. CHECKOUT CODE ----------
+      - name: Checkout code from main
+        uses: actions/checkout@v4
+        with:
+          ref: main # Ensure we're getting the latest from main
+          fetch-depth: 0 # Required for proper checkout
+          lfs: false
+          submodules: false
+
+      # ---------- 2. PRE-FLIGHT: VALIDATE SECRETS ----------
+      # Must run before any Docker / Azure step so the job fails fast if credentials are missing.
+      - name: Validate required secrets
+        env:
+          AZURE_CREDENTIALS_EXISTS: ${{ secrets.AZURE_CREDENTIALS != '' }}
+          ACR_USERNAME_EXISTS: ${{ secrets.ACR_USERNAME != '' }}
+          ACR_TOKEN_EXISTS: ${{ secrets.ACR_TOKEN != '' }}
+        run: |
+          Write-Host "Validating required secrets before deployment..."
+          $missingSecrets = @()
+
+          if (-not ($env:AZURE_CREDENTIALS_EXISTS -eq 'true')) { $missingSecrets += "AZURE_CREDENTIALS" }
+          if (-not ($env:ACR_USERNAME_EXISTS      -eq 'true')) { $missingSecrets += "ACR_USERNAME" }
+          if (-not ($env:ACR_TOKEN_EXISTS         -eq 'true')) { $missingSecrets += "ACR_TOKEN" }
+
+          if ($missingSecrets.Count -gt 0) {
+            Write-Error "Missing required secrets: $($missingSecrets -join ', '). Add them in repository Settings → Secrets."
+            exit 1
+          }
+
+          Write-Host "✅ All required secrets are present."
+
+      # ---------- 3. BUILD DOCKER IMAGES ----------
+      # Set specific version tags for each service
+      - name: Set image tags
+        id: tag
+        run: |
+          "BACKEND_TAG=v2.2.3" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "FRONTEND_TAG=v2.5.3" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Ensure Docker service is running
+        shell: powershell
+        run: |
+          Write-Host "Checking Docker service status..."
+
+          $dockerService = Get-Service -Name "com.docker.service" -ErrorAction SilentlyContinue
+
+          if ($null -eq $dockerService) {
+            Write-Host "Docker service not found. Checking Docker Desktop service..."
+            $dockerService = Get-Service -Name "Docker Desktop Service" -ErrorAction SilentlyContinue
+          }
+
+          if ($null -eq $dockerService) {
+            Write-Error "Docker service not found. Please ensure Docker is installed."
+            exit 1
+          }
+
+          if ($dockerService.Status -ne "Running") {
+            Write-Host "Docker service is not running. Attempting to start..."
+            Start-Service -Name $dockerService.Name
+            Start-Sleep -Seconds 30
+          }
+
+          try {
+            $dockerInfo = docker info
+            Write-Host "Docker service is running properly"
+            docker --version
+          } catch {
+            Write-Error "Docker is still not running properly: $_"
+            exit 1
+          }
+
+      - name: Build Docker images
+        shell: powershell
+        env:
+          DOCKER_BUILDKIT: 1
+          COMPOSE_DOCKER_CLI_BUILD: 1
+          DOCKER_DEFAULT_PLATFORM: linux/amd64
+          COMPOSE_HTTP_TIMEOUT: 300
+        run: |
+          Write-Host "Building Docker images with explicit platform targets..."
+
+          Write-Host "Building backend image..."
+          docker build --platform linux/amd64 -t innersource-portal-innersource-portal-backend:latest ./server
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+          Write-Host "Building frontend image using production Dockerfile..."
+          docker build --platform linux/amd64 -t innersource-portal-innersource-portal-frontend:latest ./clientx
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+
+          # Verify all images are built with correct platform for Azure Linux
+          Write-Host "Verifying image platforms..."
+          $backendPlatform = docker inspect --format "{{.Os}}/{{.Architecture}}" innersource-portal-innersource-portal-backend:latest
+          $frontendPlatform = docker inspect --format "{{.Os}}/{{.Architecture}}" innersource-portal-innersource-portal-frontend:latest
+
+          Write-Host "Backend image platform: $backendPlatform"
+          Write-Host "Frontend image platform: $frontendPlatform"
+
+          # Verify correct platform for Azure
+          if ($backendPlatform -ne "linux/amd64" -or $frontendPlatform -ne "linux/amd64") {
+            Write-Error "One or more images have incorrect platform. All images must be linux/amd64 for Azure compatibility"
+            exit 1
+          }
+
+      - name: Tag backend image
+        run: |
+          $backendLocal = "innersource-portal-innersource-portal-backend:latest"
+          $backendRemote = "$env:ACR_LOGIN_SERVER/isp-backend:$env:BACKEND_TAG"
+
+          Write-Host "Tagging backend image as $env:BACKEND_TAG..."
+          docker tag $backendLocal $backendRemote
+
+      - name: Tag frontend image
+        run: |
+          $frontendLocal = "innersource-portal-innersource-portal-frontend:latest"
+          $frontendRemote = "$env:ACR_LOGIN_SERVER/isp-frontend:$env:FRONTEND_TAG"
+
+          Write-Host "Tagging frontend image as $env:FRONTEND_TAG..."
+          docker tag $frontendLocal $frontendRemote
+
+      # ---------- 4. CONNECT TO AZURE AND PUSH TO ACR ----------
+      # First authenticate to Azure for resource management (web app restart, etc)
+      - name: Login to Azure (Direct CLI)
+        shell: powershell
+        run: |
+          # Parse the credentials JSON
+          $creds = '${{ secrets.AZURE_CREDENTIALS }}' | ConvertFrom-Json
+
+          Write-Host "Logging into Azure using service principal..."
+          Write-Host "Using client ID: $($creds.clientId)"
+          Write-Host "Using tenant ID: $($creds.tenantId)"
+
+          # Log in with service principal
+          az login --service-principal `
+            --username "$($creds.clientId)" `
+            --password "$($creds.clientSecret)" `
+            --tenant "$($creds.tenantId)"
+
+          Write-Host "Setting subscription: $($creds.subscriptionId)"
+          az account set --subscription "$($creds.subscriptionId)"
+
+          # Verify login success
+          Write-Host "Verifying login..."
+          az account show
+
+      # Try ACR login via Azure CLI first (for ACR admin operations if needed)
+      - name: Try ACR login via Azure CLI
+        shell: powershell
+        run: |
+          Write-Host "Trying ACR login via Azure CLI (non-blocking)..."
+          $job = Start-Job -ScriptBlock { 
+            param($acrName)
+            az acr login --name $acrName 
+          } -ArgumentList "${{ env.ACR_NAME }}"
+
+          # Wait just 10 seconds - if it works, great; if not, we'll use token auth
+          if (Wait-Job $job -Timeout 10) {
+            $result = Receive-Job $job
+            Write-Host "ACR login via Azure CLI successful"
+          } else {
+            Write-Host "ACR login via Azure CLI taking too long, will use token instead"
+            Stop-Job $job
+            Remove-Job $job -Force
+          }
+
+      # Simple Docker login with repository token
+      - name: Login to Docker Registry with Repository Token
+        shell: cmd
+        run: |
+          echo Logging in to ACR: ${{ env.ACR_LOGIN_SERVER }} using repository token
+          docker login ${{ env.ACR_LOGIN_SERVER }} -u ${{ secrets.ACR_USERNAME }} -p ${{ secrets.ACR_TOKEN }}
+
+          IF %ERRORLEVEL% NEQ 0 (
+            echo Docker login failed!
+            exit /b 1
+          ) ELSE (
+            echo Docker login successful
+          )
+
+      # Push all tagged images to ACR
+      - name: Push backend image to ACR
+        run: |
+          Write-Host "Pushing backend image to ACR..."
+          docker push "$env:ACR_LOGIN_SERVER/isp-backend:$env:BACKEND_TAG"
+
+      - name: Push frontend image to ACR
+        run: |
+          Write-Host "Pushing frontend image to ACR..."
+          docker push "$env:ACR_LOGIN_SERVER/isp-frontend:$env:FRONTEND_TAG"
+
+      # ---------- 5. CONFIGURE & RESTART AZURE WEB APP ----------
+      # Apply critical App Service settings BEFORE restarting so containers
+      # get the extended startup window on the very next boot.
+      # - name: Apply Azure App Service startup settings
+      #   run: |
+      #     Write-Host "Setting WEBSITES_CONTAINER_START_TIME_LIMIT to allow containers time to initialise..."
+      #     az webapp config appsettings set `
+      #       --name $env:AZURE_WEBAPP_NAME `
+      #       --resource-group $env:AZURE_RESOURCE_GROUP `
+      #       --settings `
+      #         WEBSITES_CONTAINER_START_TIME_LIMIT=600 `
+      #         WEBSITES_ENABLE_APP_SERVICE_STORAGE=false `
+      #         WEBSITES_PORT=80
+
+      #     if ($LASTEXITCODE -eq 0) {
+      #       Write-Host "✅ App Service settings applied"
+      #     } else {
+      #       Write-Warning "⚠️ Failed to apply app settings - containers may be killed before startup completes"
+      #     }
+
+      # - name: Restart Azure Web App to pull latest images
+      #   run: |
+      #     Write-Host "Restarting Azure Web App to pull latest container images..."
+
+      #     # Restart the web app using Azure CLI (already logged in from earlier step)
+      #     az webapp restart `
+      #       --name $env:AZURE_WEBAPP_NAME `
+      #       --resource-group $env:AZURE_RESOURCE_GROUP
+
+      #     if ($LASTEXITCODE -eq 0) {
+      #       Write-Host "✅ Azure Web App restart triggered successfully"
+      #     } else {
+      #       Write-Warning "⚠️ Restart command returned non-zero exit code"
+      #     }
+
+      #     # Wait for Azure to start processing the restart
+      #     Write-Host "Waiting for app to begin restart..."
+      #     Start-Sleep -Seconds 10
+
+      #     # Check app status
+      #     $maxRetries = 5
+      #     $retryCount = 0
+
+      #     do {
+      #       $retryCount++
+      #       $appStatus = az webapp show --name $env:AZURE_WEBAPP_NAME --resource-group $env:AZURE_RESOURCE_GROUP --query "state" -o tsv
+      #       Write-Host "Attempt $($retryCount): App status is $appStatus"
+
+      #       if ($appStatus -ne "Running") {
+      #         Write-Host "Waiting 15 seconds before next check..."
+      #         Start-Sleep -Seconds 15
+      #       }
+      #     } while ($appStatus -ne "Running" -and $retryCount -lt $maxRetries)
+
+      #     if ($appStatus -eq "Running") {
+      #       Write-Host "✅ Azure Web App is running"
+      #     } else {
+      #       Write-Warning "⚠️ App may still be starting. Check Azure Portal for status."
+      #     }
+
+      - name: Create deployment summary
+        run: |
+          "## Deployment Summary" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "### Container Images" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Images successfully built and pushed to ${{ env.ACR_LOGIN_SERVER }}:" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "|Service|Image|Tag|" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "|---|---|---|" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "|Backend|$env:ACR_LOGIN_SERVER/isp-backend|$env:BACKEND_TAG|" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "|Frontend|$env:ACR_LOGIN_SERVER/isp-frontend|$env:FRONTEND_TAG|" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+          "### Azure Configuration" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "|Setting|Value|" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "|---|---|" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "|Resource Group|$env:AZURE_RESOURCE_GROUP|" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "|Web App Name|$env:AZURE_WEBAPP_NAME|" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "|Storage Mode|File-based storage|" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "|Multi-container Config|docker-compose.azure.yml (2 containers: backend + frontend)|" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+          "### Deployment Status" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "- **Deployment URL:** https://$env:AZURE_WEBAPP_NAME.azurewebsites.net" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "- **Container Logs:** Available in Azure Portal" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "- **Okta Configuration:** Ensure login/callback URLs are correctly configured" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "💡 **Note:** The first startup may take several minutes while containers initialize." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+          Write-Host "=== Deployment Complete ==="
+          Write-Host "Images deployed to: $env:ACR_LOGIN_SERVER"
+          Write-Host "Backend tag: $env:BACKEND_TAG"
+          Write-Host "Frontend tag: $env:FRONTEND_TAG"
+          Write-Host "App deployed to: https://$env:AZURE_WEBAPP_NAME.azurewebsites.net"

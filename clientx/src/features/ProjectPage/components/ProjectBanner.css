@@ -1,0 +1,173 @@
+/* ProjectBanner.css */
+.project-banner-container {
+  position: fixed;
+  top: 80px;
+  left: 0;
+  width: 100%;
+  height: 100px;
+  z-index: 100;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.project-banner-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.project-banner-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(0, 0, 0, 0.5) 0%,
+    rgba(0, 0, 0, 0.3) 50%,
+    rgba(0, 0, 0, 0.5) 100%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 40px;
+}
+
+.project-banner-content {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 25px;
+  max-width: 1400px;
+  width: 100%;
+}
+
+.project-banner-logo-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.project-banner-logo {
+  width: 85px;
+  height: 85px;
+  border-radius: 30px;
+  border: 3px solid rgba(255, 255, 255, 0.95);
+  object-fit: contain;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  background-color: white;
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+  padding: 1px;
+}
+
+.project-banner-logo:hover {
+  transform: scale(1.08);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+}
+
+.project-banner-title-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+
+.project-banner-title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: white;
+  margin: 0;
+  text-align: center;
+  text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+  letter-spacing: 0.5px;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .project-banner-container {
+    height: 90px;
+  }
+
+  .project-banner-logo {
+    width: 75px;
+    height: 75px;
+    border-width: 3px;
+  }
+
+  .project-banner-title {
+    font-size: 2.2rem;
+    text-align: center;
+  }
+
+  .project-banner-content {
+    gap: 20px;
+  }
+
+  .project-banner-overlay {
+    padding: 0 30px;
+  }
+}
+
+@media (max-width: 768px) {
+  .project-banner-container {
+    height: 80px;
+  }
+
+  .project-banner-logo {
+    width: 65px;
+    height: 65px;
+    border-width: 2px;
+  }
+
+  .project-banner-title {
+    font-size: 1.8rem;
+    text-align: center;
+  }
+
+  .project-banner-content {
+    gap: 18px;
+  }
+
+  .project-banner-overlay {
+    padding: 0 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .project-banner-container {
+    height: 70px;
+  }
+
+  .project-banner-logo {
+    width: 55px;
+    height: 55px;
+    border-width: 2px;
+  }
+
+  .project-banner-title {
+    font-size: 1.5rem;
+    text-align: center;
+  }
+
+  .project-banner-content {
+    gap: 15px;
+  }
+
+  .project-banner-overlay {
+    padding: 0 15px;
+  }
+}

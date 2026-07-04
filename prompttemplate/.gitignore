@@ -1,0 +1,7 @@
+.env
+.venv/
+.venv_py39_backup_20260222/
+__pycache__/
+*.pyc
+.DS_Store
+runs/

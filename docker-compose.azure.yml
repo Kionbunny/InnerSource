@@ -1,0 +1,43 @@
+version: '3'
+services:      
+  innersource-portal-backend:
+    image: ${REGISTRY_URL}/isp-backend:${BACKEND_TAG}
+    container_name: innersource-portal-backend
+    expose:
+      - "8090"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_DISABLED=true
+    volumes:
+      - backendrepov4:/usr/src/app/src/assets/data
+ 
+  innersource-portal-frontend:
+    image: ${REGISTRY_URL}/isp-frontend:${FRONTEND_TAG}
+    container_name: innersource-portal-frontend
+    expose:
+      - "3000"
+    environment:
+      - REACT_APP_ENV=production
+      - REACT_APP_API_URL=/api
+      - REACT_APP_OKTA_ISSUER=https://hcl-software.okta.com
+      - REACT_APP_OKTA_CLIENT_ID=0oa1vyon46xXYa8FI1d8
+    depends_on:
+      - innersource-portal-backend
+    volumes:
+      - newrepo13:/usr/src/app/src/crawler
+
+  nginx: 
+    image: ${REGISTRY_URL}/react-nginx:${NGINX_TAG}
+    container_name: nginx
+    ports: 
+      - "80:80"
+    depends_on:
+      - innersource-portal-frontend
+      - innersource-portal-backend
+    volumes:  
+      - static_volume:/home/app/code/static
+        
+volumes:
+  newrepo13:
+  backendrepov4:
+  static_volume:

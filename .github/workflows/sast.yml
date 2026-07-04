@@ -1,0 +1,213 @@
+name: SAST with SonarQube
+
+# Runner requirements:
+# - build-and-test job: self-hosted runner with Node.js 18
+# - sonarqube-sast job: [self-hosted, windows] runner with:
+#   - JDK 17 at: C:\Program Files\Eclipse Adoptium\jdk-17.0.9.9
+#   - SonarQube Scanner at: C:\tools\sonar-scanner-5.0.1.3006-windows\bin\sonar-scanner.bat
+
+on:
+  pull_request:
+    branches:
+      - main
+  # push:
+  #   branches:
+  #     - main
+
+jobs:
+  build-and-test:
+    name: Build & Test
+    runs-on: self-hosted
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Required for proper checkout
+          lfs: false
+          submodules: false
+
+      - name: Setup Node.js for Backend
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Cache backend npm modules
+        uses: actions/cache@v4
+        with:
+          path: server/node_modules
+          key: ${{ runner.os }}-server-npm-${{ hashFiles('server/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-server-npm-
+
+      - name: Cache frontend npm modules
+        uses: actions/cache@v4
+        with:
+          path: clientx/node_modules
+          key: ${{ runner.os }}-clientx-npm-${{ hashFiles('clientx/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-clientx-npm-
+
+      - name: Install Backend Dependencies
+        working-directory: ./server
+        run: npm install --force
+
+      - name: Install Frontend Dependencies
+        working-directory: ./clientx
+        run: npm install --force
+
+      - name: Run Backend Tests (if available)
+        working-directory: ./server
+        run: npm test --if-present
+        continue-on-error: true
+
+      - name: Run Frontend Tests (if available)
+        working-directory: ./clientx
+        run: npm test -- --watchAll=false --passWithNoTests
+        continue-on-error: true
+
+  sonarqube-sast:
+    name: SonarQube SAST Analysis
+    runs-on: [self-hosted, windows]
+    needs: build-and-test
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Required for proper checkout
+          lfs: false
+          submodules: false
+
+      - name: Set JAVA_HOME
+        shell: powershell
+        run: |
+          # Use the preinstalled JDK 17
+          $javaHome = "C:\Program Files\Eclipse Adoptium\jdk-17.0.9.9"
+          Write-Host "Using Java home: $javaHome"
+          "JAVA_HOME=$javaHome" | Out-File -FilePath $env:GITHUB_ENV -Append
+          
+          # Verify Java is available
+          java -version
+
+      # SonarQube Scanner is now permanently installed on the runner at C:\tools\sonar-scanner-5.0.1.3006-windows\bin
+
+      - name: Run SonarQube Scan
+        shell: powershell
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: |
+          Write-Host "Running SonarQube analysis..."
+          
+          # Build parameters as a single command to avoid line continuation issues
+          $sonarParams = "-Dsonar.projectKey=innersource-portal",
+                        "-Dsonar.projectName=`"InnerSource Portal`"",
+                        "-Dsonar.sources=server/src,clientx/src",
+                        "-Dsonar.exclusions=**/node_modules/**,**/build/**,**/dist/**,**/*.test.js,**/*.spec.js,**/coverage/**,**/public/**,**/.next/**",
+                        "-Dsonar.host.url=$env:SONAR_HOST_URL",
+                        "-Dsonar.login=$env:SONAR_TOKEN",
+                        "-Dsonar.sourceEncoding=UTF-8"
+          
+          # Use absolute path to SonarQube Scanner
+          $scannerPath = "C:\tools\sonar-scanner-5.0.1.3006-windows\bin\sonar-scanner.bat"
+          Write-Host "Using SonarQube Scanner at: $scannerPath"
+          
+          # Verify scanner exists
+          if (-not (Test-Path $scannerPath)) {
+            Write-Error "SonarQube scanner not found at $scannerPath. Please verify the installation."
+            exit 1
+          }
+          
+          # Execute sonar-scanner with all parameters as a single command
+          & $scannerPath $sonarParams
+
+      - name: Check Quality Gate Status
+        shell: powershell
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: |
+          # Wait for analysis to complete
+          Write-Host "Waiting for SonarQube analysis to complete..."
+          Start-Sleep -Seconds 10
+          
+          # Get the task ID from the report
+          $reportTaskPath = ".scannerwork\report-task.txt"
+          if (-not (Test-Path $reportTaskPath)) {
+            Write-Error "SonarQube report task file not found at $reportTaskPath"
+            exit 1
+          }
+          
+          $reportContent = Get-Content $reportTaskPath -Raw
+          $taskIdMatch = [regex]::Match($reportContent, "ceTaskId=([^\r\n]+)")
+          if (-not $taskIdMatch.Success) {
+            Write-Error "Could not find ceTaskId in report-task.txt"
+            exit 1
+          }
+          
+          $taskId = $taskIdMatch.Groups[1].Value
+          Write-Host "Task ID: $taskId"
+          
+          # Poll for task completion
+          $maxAttempts = 30
+          $attempt = 0
+          $status = $null
+          
+          while ($attempt -lt $maxAttempts) {
+            $attempt++
+            
+            try {
+              $authToken = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("$($env:SONAR_TOKEN):"))
+              $headers = @{
+                "Authorization" = "Basic $authToken"
+              }
+              
+              $taskUrl = "$($env:SONAR_HOST_URL)/api/ce/task?id=$taskId"
+              Write-Host "Checking task status: $taskUrl"
+              
+              $taskResponse = Invoke-RestMethod -Uri $taskUrl -Headers $headers -Method Get -ErrorAction Stop
+              $status = $taskResponse.task.status
+              
+              Write-Host "Analysis status: $status"
+              
+              if ($status -eq "SUCCESS") {
+                break
+              } elseif ($status -eq "FAILED" -or $status -eq "CANCELED") {
+                Write-Error "SonarQube analysis failed with status: $status"
+                exit 1
+              }
+            }
+            catch {
+              Write-Warning "Error checking task status: $_"
+            }
+            
+            Start-Sleep -Seconds 5
+          }
+          
+          # Get quality gate status
+          Write-Host "Checking quality gate status..."
+          
+          try {
+            $qgUrl = "$($env:SONAR_HOST_URL)/api/qualitygates/project_status?projectKey=innersource-portal"
+            $qgResponse = Invoke-RestMethod -Uri $qgUrl -Headers $headers -Method Get -ErrorAction Stop
+            
+            Write-Host "Raw response received"
+            
+            $qgStatus = $qgResponse.projectStatus.status
+            Write-Host "Quality Gate Status: '$qgStatus'"
+            
+            if ($qgStatus -ne "OK") {
+              Write-Error "SonarQube Quality Gate failed! Status: $qgStatus"
+              Write-Host "Check details at: $($env:SONAR_HOST_URL)/dashboard?id=innersource-portal"
+              exit 1
+            }
+            
+            Write-Host "✅ Quality Gate passed successfully!"
+          }
+          catch {
+            Write-Error "Error checking quality gate: $_"
+            exit 1
+          }

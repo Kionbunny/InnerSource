@@ -1,0 +1,5 @@
+__pycache__
+crawler-venv
+.venv
+.env
+.DS_Store

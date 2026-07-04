@@ -1,0 +1,21 @@
+{
+  "name": "server",
+  "version": "1.0.0",
+  "description": "Innersource Portal Server",
+  "main": "app.js",
+  "scripts": {
+    "test": "test",
+    "start": "node ./src/app.js"
+  },
+  "author": "HCL Software",
+  "license": "ISC",
+  "dependencies": {
+    "body-parser": "^1.20.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "nocache": "^4.0.0",
+    "nodemailer": "^6.10.1",
+    "pg": "^8.11.3"
+  }
+}

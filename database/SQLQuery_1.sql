@@ -1,0 +1,10 @@
+-- SELECT * FROM dbo.projects
+-- SELECT * FROM dbo.users
+-- SELECT * FROM dbo.project_owners
+-- SELECT * FROM dbo.project_contributors
+-- SELECT * FROM dbo.project_views
+-- ALTER TABLE dbo.project_contributors
+-- ADD CONSTRAINT UQ_project_contributors_project_user UNIQUE (project_id, user_id);
+-- UPDATE users 
+-- SET role = 'admin' 
+-- WHERE email = 'deepakkumar.ranjan@hcl-software.com';

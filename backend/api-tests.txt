@@ -1,0 +1,624 @@
+# InnerSource Portal Backend - API Testing with curl
+
+## Base Configuration
+BASE_URL="http://localhost:5000"
+API_URL="http://localhost:5000/api/v1"
+
+================================================================================
+## 1. HEALTH CHECK ENDPOINTS
+================================================================================
+
+### Basic Health Check
+curl -X GET http://localhost:5000/health
+
+### Readiness Check (with database)
+curl -X GET http://localhost:5000/health/ready
+
+### Liveness Check
+curl -X GET http://localhost:5000/health/live
+
+
+================================================================================
+## 2. USER REGISTRATION & AUTHENTICATION
+================================================================================
+
+### Register a New User
+curl -X POST http://localhost:5000/api/v1/users/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "email": "john.doe@example.com",
+    "gitUsername": "johndoe"
+  }'
+
+### Register Another User
+curl -X POST http://localhost:5000/api/v1/users/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Jane Smith",
+    "email": "jane.smith@example.com",
+    "gitUsername": "janesmith"
+  }'
+
+### User Login (Get JWT Token)
+curl -X POST http://localhost:5000/api/v1/users/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "john.doe@example.com"
+  }'
+
+# Save the token from the response as TOKEN variable:
+# TOKEN="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+
+### Login as Second User
+curl -X POST http://localhost:5000/api/v1/users/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "jane.smith@example.com"
+  }'
+
+
+================================================================================
+## 3. USER PROFILE MANAGEMENT
+================================================================================
+
+### Get Current User Profile (Authenticated)
+curl -X GET http://localhost:5000/api/v1/users/profile \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+
+### Update User Profile
+curl -X PUT http://localhost:5000/api/v1/users/profile \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe Updated",
+    "gitUsername": "johndoe123"
+  }'
+
+### Get User Projects
+curl -X GET http://localhost:5000/api/v1/users/profile/projects \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+
+
+================================================================================
+## 4. PROJECT MANAGEMENT (ADMIN)
+================================================================================
+
+### Create a New Project (Admin Only)
+curl -X POST http://localhost:5000/api/v1/projects \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Awesome InnerSource Project",
+    "about": "This is a great project for internal collaboration",
+    "repoUrl": "https://github.com/company/awesome-project",
+    "docUrl": "https://docs.example.com/awesome-project",
+    "techStack": "Node.js, React, PostgreSQL",
+    "sourceHost": "GitHub",
+    "ownerUserIds": [1, 2]
+  }'
+
+### Create Another Project
+curl -X POST http://localhost:5000/api/v1/projects \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Machine Learning Platform",
+    "about": "Internal ML platform for data scientists",
+    "repoUrl": "https://github.com/company/ml-platform",
+    "techStack": "Python, TensorFlow, Kubernetes",
+    "sourceHost": "GitHub",
+    "ownerUserIds": [1]
+  }'
+
+### Update a Project (Admin/Owner)
+curl -X PUT http://localhost:5000/api/v1/projects/1 \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Awesome InnerSource Project - Updated",
+    "about": "Updated description with more details",
+    "techStack": "Node.js, React, PostgreSQL, Redis"
+  }'
+
+### Delete a Project (Admin Only)
+curl -X DELETE http://localhost:5000/api/v1/projects/1 \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+
+================================================================================
+## 5. PROJECT BROWSING (PUBLIC)
+================================================================================
+
+### List All Projects (No Auth Required)
+curl -X GET http://localhost:5000/api/v1/projects
+
+### List Projects with Pagination
+curl -X GET "http://localhost:5000/api/v1/projects?page=1&limit=10"
+
+### List Projects with Filters
+curl -X GET "http://localhost:5000/api/v1/projects?sourceHost=GitHub&techStack=Node.js"
+
+### Search Projects
+curl -X GET "http://localhost:5000/api/v1/projects/search?q=platform"
+
+### Search with Pagination
+curl -X GET "http://localhost:5000/api/v1/projects/search?q=machine&page=1&limit=5"
+
+### Get Trending Projects
+curl -X GET http://localhost:5000/api/v1/projects/trending
+
+### Get Trending with Limit
+curl -X GET "http://localhost:5000/api/v1/projects/trending?limit=5"
+
+### Get Single Project by ID
+curl -X GET http://localhost:5000/api/v1/projects/1
+
+### Get Project Statistics
+curl -X GET http://localhost:5000/api/v1/projects/1/stats
+
+
+================================================================================
+## 6. PROJECT OWNERS MANAGEMENT
+================================================================================
+
+### Get Project Owners
+curl -X GET http://localhost:5000/api/v1/projects/1/owners \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+
+### Add Project Owner (Admin/Owner)
+curl -X POST http://localhost:5000/api/v1/projects/1/owners \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "userId": 2
+  }'
+
+### Remove Project Owner (Admin/Owner)
+curl -X DELETE http://localhost:5000/api/v1/projects/1/owners/2 \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+
+================================================================================
+## 7. PROJECT CONTRIBUTORS MANAGEMENT
+================================================================================
+
+### Get Project Contributors
+curl -X GET http://localhost:5000/api/v1/projects/1/contributors
+
+### Add Contributor (Admin/Owner)
+curl -X POST http://localhost:5000/api/v1/projects/1/contributors \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "userId": 3,
+    "contributionType": "Code"
+  }'
+
+### Remove Contributor (Admin/Owner)
+curl -X DELETE http://localhost:5000/api/v1/projects/1/contributors/3 \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+
+================================================================================
+## 7.5. CONTRIBUTOR STATISTICS MANAGEMENT
+================================================================================
+
+### Update Contributor Commit Count (by project_id and git_username)
+curl -X PATCH http://localhost:5000/api/v1/contributors/commit-count \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "project_id": 1,
+    "git_username": "johndoe",
+    "commit_count": 25
+  }'
+
+### Bulk Update Contributor Commit Counts
+curl -X POST http://localhost:5000/api/v1/contributors/bulk-update \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "updates": [
+      {
+        "project_id": 1,
+        "git_username": "johndoe",
+        "commit_count": 25
+      },
+      {
+        "project_id": 1,
+        "git_username": "janesmith",
+        "commit_count": 18
+      },
+      {
+        "project_id": 2,
+        "git_username": "johndoe",
+        "commit_count": 42
+      }
+    ]
+  }'
+
+### Get Contributors for a Specific Project
+curl -X GET http://localhost:5000/api/v1/contributors/project/1
+
+### Get All Contributors (including inactive)
+curl -X GET http://localhost:5000/api/v1/contributors/project/1?activeOnly=false
+
+### Add Contributor to Project (Admin Only)
+curl -X POST http://localhost:5000/api/v1/contributors \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "project_id": 1,
+    "user_id": 3,
+    "commit_count": 0
+  }'
+
+### Toggle Contributor Status (Admin Only)
+curl -X PATCH http://localhost:5000/api/v1/contributors/5/status \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "active_status": false
+  }'
+
+### Remove Contributor from Project (Admin Only)
+curl -X DELETE http://localhost:5000/api/v1/contributors/5 \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+
+================================================================================
+## 8. ACCESS REQUESTS
+================================================================================
+
+### Create Access Request (User)
+curl -X POST http://localhost:5000/api/v1/access-requests \
+  -H "Authorization: Bearer USER_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "projectId": 1,
+    "reason": "I would like to contribute to this project"
+  }'
+
+### List All Access Requests (Admin/Owner)
+curl -X GET http://localhost:5000/api/v1/access-requests \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+### List Access Requests with Filters
+curl -X GET "http://localhost:5000/api/v1/access-requests?status=pending&projectId=1" \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+### Get Access Request by ID
+curl -X GET http://localhost:5000/api/v1/access-requests/1 \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+### Approve Access Request (Admin/Owner)
+curl -X PATCH http://localhost:5000/api/v1/access-requests/1/approve \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+### Reject Access Request (Admin/Owner)
+curl -X PATCH http://localhost:5000/api/v1/access-requests/1/reject \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "reason": "Project is not accepting new contributors at this time"
+  }'
+
+
+================================================================================
+## 9. ONBOARDING REQUESTS (Project Proposals)
+================================================================================
+
+### Submit Onboarding Request (User)
+curl -X POST http://localhost:5000/api/v1/onboarding \
+  -H "Authorization: Bearer USER_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "projectTitle": "New Analytics Dashboard",
+    "projectAbout": "A modern analytics dashboard for internal metrics",
+    "repoUrl": "https://github.com/company/analytics-dashboard",
+    "techStack": "React, Node.js, MongoDB",
+    "sourceHost": "GitHub"
+  }'
+
+### List All Onboarding Requests (Admin)
+curl -X GET http://localhost:5000/api/v1/onboarding \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+### List Pending Onboarding Requests
+curl -X GET "http://localhost:5000/api/v1/onboarding?status=pending" \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+### Get Onboarding Request by ID
+curl -X GET http://localhost:5000/api/v1/onboarding/1 \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+### Approve Onboarding Request (Admin)
+curl -X PATCH http://localhost:5000/api/v1/onboarding/1/review \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "approved",
+    "reviewComment": "Great project idea! Approved for InnerSource."
+  }'
+
+### Reject Onboarding Request (Admin)
+curl -X PATCH http://localhost:5000/api/v1/onboarding/1/review \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "rejected",
+    "reviewComment": "This project does not align with our current InnerSource goals."
+  }'
+
+
+================================================================================
+## 10. ADMIN USER MANAGEMENT
+================================================================================
+
+### List All Users (Admin Only)
+curl -X GET http://localhost:5000/api/v1/users \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+### List Users with Pagination
+curl -X GET "http://localhost:5000/api/v1/users?page=1&limit=20" \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+### Filter Users by Role
+curl -X GET "http://localhost:5000/api/v1/users?role=admin" \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+### Get User by ID (Admin)
+curl -X GET http://localhost:5000/api/v1/users/1 \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+### Update User (Admin)
+curl -X PUT http://localhost:5000/api/v1/users/1 \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe Admin",
+    "role": "admin"
+  }'
+
+### Delete User (Admin)
+curl -X DELETE http://localhost:5000/api/v1/users/1 \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+
+
+================================================================================
+## 11. VALIDATION ERROR TESTING
+================================================================================
+
+### Test Missing Required Fields (Registration)
+curl -X POST http://localhost:5000/api/v1/users/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Test"
+  }'
+# Expected: 400 Bad Request with validation errors
+
+### Test Invalid Email Format
+curl -X POST http://localhost:5000/api/v1/users/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Test User",
+    "email": "invalid-email",
+    "gitUsername": "test"
+  }'
+# Expected: 400 Bad Request
+
+### Test Empty Project Title
+curl -X POST http://localhost:5000/api/v1/projects \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "",
+    "about": "Test project"
+  }'
+# Expected: 400 Bad Request
+
+### Test Invalid URL Format
+curl -X POST http://localhost:5000/api/v1/projects \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Test Project",
+    "about": "Test",
+    "repoUrl": "not-a-valid-url",
+    "techStack": "Test"
+  }'
+# Expected: 400 Bad Request
+
+
+================================================================================
+## 12. AUTHENTICATION & AUTHORIZATION TESTING
+================================================================================
+
+### Test Accessing Protected Route Without Token
+curl -X GET http://localhost:5000/api/v1/users/profile
+# Expected: 401 Unauthorized
+
+### Test Invalid Token
+curl -X GET http://localhost:5000/api/v1/users/profile \
+  -H "Authorization: Bearer invalid.token.here"
+# Expected: 401 Unauthorized
+
+### Test User Accessing Admin Route
+curl -X GET http://localhost:5000/api/v1/users \
+  -H "Authorization: Bearer USER_TOKEN_HERE"
+# Expected: 403 Forbidden
+
+### Test Expired Token
+curl -X GET http://localhost:5000/api/v1/users/profile \
+  -H "Authorization: Bearer EXPIRED_TOKEN_HERE"
+# Expected: 401 Unauthorized
+
+
+================================================================================
+## 13. ERROR HANDLING TESTING
+================================================================================
+
+### Test Non-Existent Project
+curl -X GET http://localhost:5000/api/v1/projects/99999
+
+# Expected: 404 Not Found
+
+### Test Non-Existent User
+curl -X GET http://localhost:5000/api/v1/users/99999 \
+  -H "Authorization: Bearer ADMIN_TOKEN_HERE"
+# Expected: 404 Not Found
+
+### Test Duplicate User Registration
+curl -X POST http://localhost:5000/api/v1/users/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "email": "john.doe@example.com",
+    "gitUsername": "johndoe"
+  }'
+# Expected: 409 Conflict (if user already exists)
+
+
+================================================================================
+## 14. PAGINATION TESTING
+================================================================================
+
+### Test Default Pagination
+curl -X GET http://localhost:5000/api/v1/projects
+
+### Test Custom Page Size
+curl -X GET "http://localhost:5000/api/v1/projects?limit=5"
+
+### Test Specific Page
+curl -X GET "http://localhost:5000/api/v1/projects?page=2&limit=10"
+
+### Test Large Page Number
+curl -X GET "http://localhost:5000/api/v1/projects?page=1000"
+# Expected: Empty results with pagination metadata
+
+
+================================================================================
+## 15. COMPLETE WORKFLOW TEST
+================================================================================
+
+# Step 1: Register User
+curl -X POST http://localhost:5000/api/v1/users/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Workflow Tester",
+    "email": "workflow@example.com",
+    "gitUsername": "workflowtester"
+  }'
+
+# Step 2: Login and Save Token
+curl -X POST http://localhost:5000/api/v1/users/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "workflow@example.com"
+  }'
+# Save the token as WORKFLOW_TOKEN
+
+# Step 3: Submit Onboarding Request
+curl -X POST http://localhost:5000/api/v1/onboarding \
+  -H "Authorization: Bearer WORKFLOW_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "projectTitle": "Workflow Test Project",
+    "projectAbout": "Testing the complete workflow",
+    "repoUrl": "https://github.com/company/workflow-test",
+    "techStack": "Test Stack",
+    "sourceHost": "GitHub"
+  }'
+
+# Step 4: Admin Reviews and Approves (use admin token)
+curl -X PATCH http://localhost:5000/api/v1/onboarding/1/review \
+  -H "Authorization: Bearer ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "approved",
+    "reviewComment": "Approved"
+  }'
+
+# Step 5: Request Access to a Project
+curl -X POST http://localhost:5000/api/v1/access-requests \
+  -H "Authorization: Bearer WORKFLOW_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "projectId": 1,
+    "reason": "Want to contribute"
+  }'
+
+# Step 6: Admin Approves Access Request
+curl -X PATCH http://localhost:5000/api/v1/access-requests/1/approve \
+  -H "Authorization: Bearer ADMIN_TOKEN"
+
+# Step 7: Check User Projects
+curl -X GET http://localhost:5000/api/v1/users/profile/projects \
+  -H "Authorization: Bearer WORKFLOW_TOKEN"
+
+
+================================================================================
+## 16. PERFORMANCE TESTING
+================================================================================
+
+### Concurrent Requests Test (using xargs)
+seq 1 10 | xargs -I {} -P 10 curl -s http://localhost:5000/health
+
+### Load Test with Multiple Project Requests
+for i in {1..50}; do
+  curl -s http://localhost:5000/api/v1/projects > /dev/null &
+done
+wait
+
+### Search Performance Test
+time curl -X GET "http://localhost:5000/api/v1/projects/search?q=test"
+
+
+================================================================================
+## NOTES
+================================================================================
+
+1. Replace YOUR_TOKEN_HERE, ADMIN_TOKEN_HERE, USER_TOKEN_HERE with actual tokens
+   obtained from the login endpoint
+
+2. To get a token:
+   - Register a user or login
+   - Copy the "accessToken" from the response
+   - Use it in the Authorization header: "Bearer <token>"
+
+3. To make a user admin, update the database directly:
+   UPDATE users SET role = 'admin' WHERE email = 'your-email@example.com';
+
+4. All timestamps are in ISO 8601 format
+5. Pagination: default page=1, limit=20
+6. All dates are returned in UTC
+
+7. For better formatting, pipe through jq:
+   curl ... | jq '.'
+
+8. To save response to file:
+   curl ... -o response.json
+
+9. To see response headers:
+   curl ... -i
+
+10. To see full request/response:
+    curl ... -v
+
+================================================================================
+## QUICK REFERENCE
+================================================================================
+
+Health Check:     GET  /health
+Register:         POST /api/v1/users/register
+Login:            POST /api/v1/users/login
+Profile:          GET  /api/v1/users/profile
+List Projects:    GET  /api/v1/projects
+Search Projects:  GET  /api/v1/projects/search?q=keyword
+Trending:         GET  /api/v1/projects/trending
+Create Project:   POST /api/v1/projects (admin)
+Access Request:   POST /api/v1/access-requests
+Onboarding:       POST /api/v1/onboarding
+
+================================================================================

@@ -1,0 +1,255 @@
+.hclsoftware {
+  position: relative;
+  font-size: var(--font-size-5xl);
+  font-weight: 900;
+  font-family: var(--font-roboto);
+  color: var(--color-white);
+  text-align: left;
+}
+.hclsoftwareWrapper {
+  cursor: pointer;
+  border: 0;
+  padding: 0 var(--padding-xl) 0 var(--padding-3xs);
+  background-color: transparent;
+  border-right: 2px solid var(--color-gray-400);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.innersourceProjectPortal {
+  position: relative;
+  cursor: pointer;
+}
+.frameGroup,
+.searchBar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.frameGroup {
+  justify-content: flex-start;
+  padding: 0 0 0 var(--padding-29xl);
+  gap: 0 20px;
+}
+.searchBar {
+  border: 0;
+  outline: 0;
+  font-family: var(--font-roboto);
+  font-size: var(--font-size-base);
+  background-color: var(--color-white);
+  width: 575px;
+  border-radius: var(--br-5xs);
+  overflow: hidden;
+  flex-shrink: 0;
+  justify-content: space-between;
+  padding: var(--padding-11xs) var(--padding-base);
+  box-sizing: border-box;
+  color: var(--color-gray-500);
+}
+.requestAcessAs {
+  width: 213px;
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.requestAcessAs:hover {
+  font-weight: 500;
+  font-family: var(--font-roboto);
+}
+.frameParent,
+.requestAcessAsContributorWrapper {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.requestAcessAsContributorWrapper {
+  width: 249px;
+  border-radius: var(--br-5xs);
+  background-color: var(--primary);
+  height: 32px;
+  justify-content: center;
+  padding: var(--padding-3xs);
+  box-sizing: border-box;
+  font-size: var(--font-size-base);
+  color: var(--color-white);
+}
+.requestAcessAsContributorWrapper:hover {
+  background-color: var(--color-teal-100);
+}
+.frameParent {
+  position: absolute;
+  top: calc(50% - 16px);
+  left: 0;
+  width: 1440px;
+  justify-content: flex-start;
+  gap: 0 44px;
+}
+.header {
+  width: 1440px;
+  position: relative;
+  background-color: var(--color-gray-100);
+  height: 56px;
+  flex-shrink: 0;
+  text-align: left;
+  font-size: var(--font-size-xl);
+  color: var(--color-mediumturquoise);
+  font-family: var(--font-roboto);
+}
+.icons {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  display: none;
+}
+.icons,
+.keycloak {
+  position: relative;
+}
+.iconsParent {
+  position: absolute;
+  top: calc(50% - 19px);
+  left: 60px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0 30px;
+}
+.banner2 {
+  width: 1440px;
+  position: relative;
+  height: 144px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background-image: url(/public/banner2@3x.png);
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: top;
+}
+.employeeName {
+  position: relative;
+  line-height: 20px;
+  font-weight: 500;
+}
+.wrapper {
+  width: 400px;
+  border: 0;
+  background-color: transparent;
+  position: relative;
+}
+.employeeNameParent,
+.frameParent3 {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px 0;
+}
+.frameParent3 {
+  flex-direction: row;
+  gap: 0 64px;
+}
+.wrapper3 {
+  border: 0;
+  background-color: transparent;
+  align-self: stretch;
+  position: relative;
+}
+.primaryTechnicalSkillsParent {
+  width: 864px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px 0;
+}
+.frameChild {
+  width: 16px;
+  position: relative;
+}
+.ellipseParent {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0 24px;
+}
+.hours {
+  position: relative;
+  line-height: 20px;
+}
+.frameParent6,
+.weeklyHoursYouCanContributParent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.frameParent6 {
+  gap: 12px 0;
+  font-size: var(--font-size-sm);
+}
+.weeklyHoursYouCanContributParent {
+  gap: 18px 0;
+}
+.frameButton {
+  width: 100px;
+}
+.frameDiv,
+.frameParent7 {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0 27px;
+}
+.frameDiv {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 27px 0;
+}
+.frameWrapper {
+  width: 925px;
+  background-color: var(--color-white);
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--padding-21xl);
+  box-sizing: border-box;
+}
+.frameIcon {
+  max-width: 100%;
+  overflow: hidden;
+  max-height: 100%;
+  object-fit: cover;
+}
+.frameContainer {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: var(--padding-21xl) 0 0;
+  gap: 0 52px;
+  font-size: var(--font-size-base);
+  color: var(--color-gray-200);
+}
+.contributorForm {
+  position: relative;
+  background-color: var(--color-whitesmoke);
+  width: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 0 var(--padding-21xl);
+  box-sizing: border-box;
+  text-align: left;
+  font-size: var(--font-size-13xl);
+  color: var(--color-white);
+  font-family: var(--font-roboto);
+}

@@ -1,0 +1,225 @@
+.admin-container {
+  padding: 20px;
+  max-width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.admin-container h1 {
+  color: #333;
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+.admin-instruction {
+  color: #666;
+  margin-bottom: 20px;
+  font-size: 16px;
+}
+
+.projects-table-container {
+  width: 100%;
+  overflow-x: auto;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+}
+
+.projects-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: white;
+}
+
+.projects-table th,
+.projects-table td {
+  padding: 12px 15px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+.projects-table th {
+  background-color: #15727a;
+  color: white;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+
+.projects-table tr:hover {
+  background-color: #f5f5f5;
+}
+
+.projects-table a {
+  color: #15727a;
+  text-decoration: none;
+}
+
+.projects-table a:hover {
+  text-decoration: underline;
+}
+
+.no-projects {
+  text-align: center;
+  color: #777;
+  font-style: italic;
+  padding: 30px !important;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.refresh-button,
+.back-button {
+  background-color: #15727a;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.3s;
+}
+
+.back-button {
+  background-color: #666;
+}
+
+.refresh-button:hover {
+  background-color: #03646c;
+}
+
+.back-button:hover {
+  background-color: #555;
+}
+
+.refresh-button:disabled {
+  background-color: #83b6b9;
+  cursor: not-allowed;
+}
+
+.send-button {
+  background-color: #28b7b9;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.send-button:hover {
+  background-color: #15727a;
+}
+
+.send-button:disabled {
+  background-color: #a0d7d8;
+  cursor: wait;
+}
+
+.loading {
+  text-align: center;
+  padding: 40px;
+  color: #666;
+  font-size: 16px;
+}
+
+/* New styles for verification UI */
+.verifying-admin {
+  text-align: center;
+  padding: 40px;
+  margin: 30px auto;
+  max-width: 500px;
+  background-color: #f9f9f9;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+}
+
+.verifying-admin .loading {
+  font-size: 18px;
+  font-weight: 500;
+  color: #15727a;
+  margin-bottom: 20px;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.6;
+  }
+}
+
+.progress-bar {
+  height: 8px;
+  background-color: #e0e0e0;
+  border-radius: 4px;
+  margin: 20px 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: #15727a;
+  position: absolute;
+  width: 30%;
+  border-radius: 4px;
+  animation: progress-animation 1.5s infinite ease-in-out;
+  background-image: linear-gradient(90deg, #15727a, #28b7b9, #15727a);
+  background-size: 200% 100%;
+  box-shadow: 0 0 10px rgba(40, 183, 185, 0.5);
+}
+
+@keyframes progress-animation {
+  0% {
+    left: -30%;
+    background-position: 0% 0%;
+  }
+  100% {
+    left: 100%;
+    background-position: 200% 0%;
+  }
+}
+
+@media (max-width: 1024px) {
+  .projects-table th,
+  .projects-table td {
+    padding: 10px 8px;
+    font-size: 14px;
+  }
+
+  .send-button {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-container h1 {
+    font-size: 24px;
+  }
+
+  .projects-table {
+    font-size: 14px;
+  }
+
+  .admin-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .refresh-button,
+  .back-button {
+    width: 100%;
+  }
+}

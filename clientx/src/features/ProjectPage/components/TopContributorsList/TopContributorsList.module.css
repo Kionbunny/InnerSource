@@ -1,0 +1,182 @@
+/**
+ * TopContributorsList.module.css
+ * Scoped styles for the TopContributorsList and ContributorItem components.
+ *
+ * Design tokens mirror the existing ProjectDetails.css palette:
+ *   - Primary teal:   #28b7b9
+ *   - Gold rank-1:    #ffd700  (border accent)
+ *   - Silver rank-2:  #c0c0c0  (border accent)
+ *   - Bronze rank-3:  #cd7f32  (border accent)
+ *   - Text:           #212529
+ *   - Subtle bg:      #f8f9fa
+ *
+ * NOTE: .section and .section-title classes intentionally come from the global
+ *       ProjectDetails.css so that the new section blends with the existing layout.
+ */
+
+/* ── Medal icon next to the section heading ─────────────────────────────── */
+.medalIcon {
+  margin-right: 10px;
+  color: #ffc107;
+  font-size: 1.3rem;
+  vertical-align: middle;
+}
+
+/* ── Ordered list reset ─────────────────────────────────────────────────── */
+.contributorsList {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ── Individual contributor row ─────────────────────────────────────────── */
+.contributorItem {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+  border: 2px solid #e9ecef;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  position: relative;
+  overflow: hidden;
+  cursor: default;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+/* Left accent stripe — revealed on hover via parent transition */
+.contributorItem::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: linear-gradient(180deg, #28b7b9 0%, #1e8a8c 100%);
+  transform: scaleY(0);
+  transition: transform 0.3s ease;
+}
+
+.contributorItem:hover::before {
+  transform: scaleY(1);
+}
+
+.contributorItem:hover {
+  border-color: #28b7b9;
+  box-shadow: 0 8px 24px rgba(40, 183, 185, 0.18);
+}
+
+/* ── Rank-specific border accents ───────────────────────────────────────── */
+.rank1 {
+  border-color: #ffd700;
+  background: linear-gradient(135deg, #fffbf0 0%, #ffffff 100%);
+}
+
+.rank2 {
+  border-color: #c0c0c0;
+  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+}
+
+.rank3 {
+  border-color: #cd7f32;
+  background: linear-gradient(135deg, #fff5ed 0%, #ffffff 100%);
+}
+
+.rankDefault {
+  border-color: #e9ecef;
+}
+
+/* ── Rank badge (emoji or number) ───────────────────────────────────────── */
+.rankBadge {
+  font-size: 2rem;
+  min-width: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  flex-shrink: 0;
+}
+
+.rankNumber {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #6c757d;
+}
+
+/* ── Contributor details column ─────────────────────────────────────────── */
+.contributorInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0; /* allow text truncation in narrow containers */
+}
+
+.username {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #212529;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  word-break: break-word;
+}
+
+.githubIcon {
+  color: #333;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.commits {
+  font-size: 0.95rem;
+  color: #555;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.commitIcon {
+  color: #28b7b9;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+/* ── Empty state ─────────────────────────────────────────────────────────── */
+.emptyState {
+  padding: 20px 0 8px;
+  color: #6c757d;
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* ── Error fallback state ───────────────────────────────────────────────── */
+.errorState {
+  padding: 20px 0 8px;
+  color: #dc3545;
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* ── Responsive: stack gracefully on small screens ──────────────────────── */
+@media (max-width: 480px) {
+  .contributorItem {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+
+  .rankBadge {
+    font-size: 1.5rem;
+    min-width: 36px;
+  }
+
+  .username {
+    font-size: 0.95rem;
+  }
+}

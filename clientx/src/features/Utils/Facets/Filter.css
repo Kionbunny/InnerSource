@@ -1,0 +1,80 @@
+/* Filter.css - Sleek & Concise */
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: sans-serif;
+  background: white;
+  padding: 0.4rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid rgba(40, 183, 185, 0.2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.filter-group:hover {
+  border-color: rgba(40, 183, 185, 0.35);
+  box-shadow: 0 2px 6px rgba(40, 183, 185, 0.1);
+}
+
+.filter-title {
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: #17697a;
+  white-space: nowrap;
+  letter-spacing: 0.2px;
+}
+
+.filter-options {
+  display: flex;
+  align-items: center;
+}
+
+.language-options,
+.sort-options {
+  display: flex;
+}
+
+.dropdown {
+  padding: 0.35rem 1.8rem 0.35rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid rgba(40, 183, 185, 0.25);
+  background: white;
+  color: #17697a;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  min-width: 110px;
+  transition: all 0.3s ease;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath fill='%2328b7b9' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+}
+
+.dropdown:hover {
+  border-color: #28b7b9;
+  background: rgba(40, 183, 185, 0.02);
+  box-shadow: 0 1px 4px rgba(40, 183, 185, 0.1);
+}
+
+.dropdown:focus {
+  outline: none;
+  border-color: #28b7b9;
+  box-shadow: 0 0 0 1.5px rgba(40, 183, 185, 0.15);
+}
+
+/* Add a flex container to align items horizontally */
+.container-horizontal {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+/* Optional styling to space elements */
+.container-horizontal > .filter-group {
+  margin: 0;
+  margin-right: 60px;
+}

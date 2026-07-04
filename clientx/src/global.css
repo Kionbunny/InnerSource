@@ -1,0 +1,16 @@
+/* Global CSS for consistent font styling across the application */
+* {
+  font-family: sans-serif;
+}
+
+body,
+html {
+  font-family: sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: sans-serif;
+}

@@ -1,0 +1,30 @@
+{
+  "title": "Project Name (e.g., Intelligent Log Analyzer)",
+  "project_logo": "https://github01.hclpnp.com/YourOrg/YourRepo/blob/main/assets/logo.png",
+  "motivation": "Provide a concise yet informative description of your project — explain the purpose, the problem it solves, and how it benefits internal teams or contributors. For example: 'This tool automates log analysis using NLP and anomaly detection, helping developers identify issues faster and improve code reliability.'",
+
+  "contributions": [
+    "Implemented NLP-based log pattern detection for error classification",
+    "Developed dashboard for visualizing log trends and anomalies",
+    "Integrated CI/CD pipeline for automated deployment and testing",
+    "Added REST API endpoints for report generation and external integrations"
+  ],
+
+  "skills": [
+    "Python (Data Parsing & NLP)",
+    "FastAPI / Flask (Backend Development)",
+    "React.js (Frontend Visualization)",
+    "Azure DevOps (CI/CD Pipelines)",
+    "SQL / NoSQL Databases"
+  ],
+
+  "owner_ids": "owner.email@hcl-software.com (Primary Maintainer’s Email ID)",
+  "docs": "https://github01.hclpnp.com/YourOrg/YourRepo/tree/main#readme (Link to README or documentation site)",
+  "language": "Primary technology used (e.g., Python, TypeScript, Java)",
+
+  "tags": ["automation", "machine-learning", "innersource", "devtools"],
+
+  "license": "License type if applicable (e.g., MIT, Apache-2.0, HCL Internal)",
+  "last_updated": "2025-10-16",
+  "status": "active (can also be 'archived' or 'under-development')"
+}
